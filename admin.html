@@ -51,6 +51,8 @@
   <section id="out" hidden>
     <h2>Players</h2>
     <div class="tiles" id="tiles"></div>
+    <h2>What winners did with the prize offer <span style="font-weight:400;color:var(--dim)">(counted from 30 Nov, evening)</span></h2>
+    <div class="tiles" id="choices"></div>
     <details><summary>Day by day</summary><div class="wrap"><table>
       <thead><tr><th>Day (Melbourne)</th><th>Games played</th><th>Players</th><th>Wins</th><th>Prize entries</th></tr></thead>
       <tbody id="days"></tbody></table></div></details>
@@ -84,6 +86,8 @@
       const sp = document.createElement('span'); sp.textContent = label; const i = document.createElement('i'); i.textContent = td == null ? '' : td.toLocaleString('en-AU') + ' today'; d.append(b, sp, i); return d; };
     $('#tiles').replaceChildren(tile('Games played', t.games, today.games), tile('Unique players', t.players, today.players), tile('Wins (Sun beaten)', t.wins, today.wins),
       tile('Prize entries', t.entries, today.entries), tile('Marketing opt-ins', t.optIns));
+    const sd = t.said, left = Math.max(0, sd.offered - sd.no - sd.skip - sd.entered);
+    $('#choices').replaceChildren(tile('Entered the prize draw', sd.entered), tile('Said NO (not in Australia)', sd.no), tile('Said YES, then skipped the form', sd.skip), tile('Left without answering', left));
     const body = $('#days'); body.textContent = '';
     for (const d of days) { const tr = document.createElement('tr'); tr.append(cell(d.day), cell(d.games, 'num'), cell(d.players, 'num'), cell(d.wins, 'num'), cell(d.entries, 'num')); body.append(tr); }
     if (!days.length) { const tr = document.createElement('tr'); const td = cell('No games recorded yet.'); td.colSpan = 5; tr.append(td); body.append(tr); }

@@ -54,6 +54,8 @@ The CSV has rank, time, initials, email, name, postal address (street, unit, sub
 
 The top of **/admin** shows games played, unique players (by device), wins and prize entries, today and in total, with a day-by-day table (Melbourne dates), from `GET /api/admin/stats`. Each game start (`/api/run/start`) and each win writes a tiny marker blob under `stats/`, and the stats are counted from those. Counting began when this was deployed (30 November 2026); earlier games aren't included.
 
+Under **What winners did with the prize offer**, `/api/stats/choice` records, anonymously and once per winning run, whether the winner saw the prize question (`offered`), said NO (`no`), said YES then skipped the form (`skip`), or entered (`entered`). "Left without answering" is offered minus the other three. These counts started on the evening of 30 November 2026.
+
 ## Clearing test data before launch
 
 On **/admin**, **Clear all test data** deletes every leaderboard time and prize entry (`POST /api/admin/reset`). The server only allows it before the Competition Period opens. If `COMP_OPEN` is set to a past date for testing, delete it and redeploy first, or the button is refused.
