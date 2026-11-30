@@ -1,6 +1,6 @@
 // POST /api/run/finish { token, initials, time, player }: records a win after sanity checks. The leaderboard keeps one line per
 // player (the device's player id): only their fastest time, as the terms (clause 4.3) require.
-import { json, store, readToken, makeToken, cleanInitials, runKey, allRuns, MIN_RUN, MAX_AGE } from '../lib/common.mjs';
+import { json, store, readToken, makeToken, cleanInitials, runKey, allRuns, MIN_RUN, MAX_AGE, day, mark } from '../lib/common.mjs';
 
 export default async req => {
   let body; try { body = await req.json(); } catch { return json({ error: 'bad request' }, 400); }
@@ -13,6 +13,7 @@ export default async req => {
   const s = store();
   if (await s.get('used/' + tok.id)) return json({ error: 'run already recorded' }, 409);
   await s.set('used/' + tok.id, '1');
+  await mark(s, `stats/wins/${day(now)}/${tok.id}`);
   const i = cleanInitials(body.initials), pid = /^[a-z0-9-]{8,40}$/.test(body.player || '') ? body.player : tok.id;
   const prev = await s.get('best/' + pid, { type: 'json' });
   if (!prev || t < prev.t) {                                   // a new personal best replaces their old line

@@ -50,6 +50,10 @@ curl -H "Authorization: Bearer YOUR_ADMIN_KEY" https://sunfighter.slather.com.au
 
 The CSV has rank, time, initials, email, name, postal address (street, unit, suburb, state, postcode), marketing opt-in, country (from the visitor's IP), IP and timestamps. Only add people who ticked the marketing box to the mailing list.
 
+## Player stats
+
+The top of **/admin** shows games played, unique players (by device), wins and prize entries, today and in total, with a day-by-day table (Melbourne dates), from `GET /api/admin/stats`. Each game start (`/api/run/start`) and each win writes a tiny marker blob under `stats/`, and the stats are counted from those. Counting began when this was deployed (30 November 2026); earlier games aren't included.
+
 ## Clearing test data before launch
 
 On **/admin**, **Clear all test data** deletes every leaderboard time and prize entry (`POST /api/admin/reset`). The server only allows it before the Competition Period opens. If `COMP_OPEN` is set to a past date for testing, delete it and redeploy first, or the button is refused.

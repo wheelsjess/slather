@@ -19,6 +19,13 @@
   button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
   .msg { color: var(--accent); min-height: 1.4em; margin: 0 0 12px; }
   .stats { color: var(--dim); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 12px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .tile b { display: block; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .tile span { color: var(--dim); font-size: 13px; }
+  .tile i { color: var(--dim); font-style: normal; font-size: 13px; display: block; margin-top: 2px; }
+  details { margin: 0 0 18px; } summary { cursor: pointer; color: var(--dim); margin-bottom: 8px; }
+  h2 { font-size: 16px; margin: 22px 0 10px; }
   .wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
@@ -42,6 +49,12 @@
   <p class="msg" id="msg" role="status"></p>
 
   <section id="out" hidden>
+    <h2>Players</h2>
+    <div class="tiles" id="tiles"></div>
+    <details><summary>Day by day</summary><div class="wrap"><table>
+      <thead><tr><th>Day (Melbourne)</th><th>Games played</th><th>Players</th><th>Wins</th><th>Prize entries</th></tr></thead>
+      <tbody id="days"></tbody></table></div></details>
+    <h2>Prize entries</h2>
     <div class="bar">
       <button id="csv">Download CSV</button>
       <button class="ghost" id="refresh">Refresh</button>
@@ -63,7 +76,20 @@
   const fmt = t => { const m = Math.floor(t / 60), s = (t - m * 60).toFixed(2).padStart(5, '0'); return `${m}:${s}`; };
   const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text ?? ''; if (cls) td.className = cls; return td; };
 
+  async function loadStats() {
+    let r; try { r = await fetch('/api/admin/stats', { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' }); } catch (_) { return; }
+    if (!r.ok) return;
+    const { totals: t, days } = await r.json(), today = days[0] && days[0].day === new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Melbourne' }) ? days[0] : { games: 0, players: 0, wins: 0, entries: 0 };
+    const tile = (label, total, td) => { const d = document.createElement('div'); d.className = 'tile'; const b = document.createElement('b'); b.textContent = total.toLocaleString('en-AU');
+      const sp = document.createElement('span'); sp.textContent = label; const i = document.createElement('i'); i.textContent = td == null ? '' : td.toLocaleString('en-AU') + ' today'; d.append(b, sp, i); return d; };
+    $('#tiles').replaceChildren(tile('Games played', t.games, today.games), tile('Unique players', t.players, today.players), tile('Wins (Sun beaten)', t.wins, today.wins),
+      tile('Prize entries', t.entries, today.entries), tile('Marketing opt-ins', t.optIns));
+    const body = $('#days'); body.textContent = '';
+    for (const d of days) { const tr = document.createElement('tr'); tr.append(cell(d.day), cell(d.games, 'num'), cell(d.players, 'num'), cell(d.wins, 'num'), cell(d.entries, 'num')); body.append(tr); }
+    if (!days.length) { const tr = document.createElement('tr'); const td = cell('No games recorded yet.'); td.colSpan = 5; tr.append(td); body.append(tr); }
+  }
   async function load() {
+    loadStats();
     $('#msg').textContent = 'Loading…';
     let r;
     try { r = await fetch('/api/admin/entries.json', { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' }); }

@@ -7,7 +7,7 @@ export default async req => {
   if (!key || auth !== 'Bearer ' + key) return new Response('unauthorised', { status: 401 });
   if (Date.now() >= COMP.open) return json({ error: 'the competition has started: data can no longer be cleared from here' }, 403);
   const s = store(); let removed = 0;
-  for (const prefix of ['t/', 'best/', 'used/', 'entry/']) {
+  for (const prefix of ['t/', 'best/', 'used/', 'entry/', 'stats/']) {
     const { blobs } = await s.list({ prefix });
     for (const b of blobs) { await s.delete(b.key); removed++; }
   }

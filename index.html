@@ -2897,7 +2897,7 @@ async function loadSharedBoard() {
 }
 function beginRun() { // ask the server to stamp the start of this fight; the win is checked against it
   S.run = { token: null, claim: null };
-  if (API) fetch(API + '/run/start', { method: 'POST' }).then(r => r.ok ? r.json() : null).then(j => { if (j && S.run) S.run.token = j.token; }).catch(() => {});
+  if (API) fetch(API + '/run/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ player: PLAYER_ID }) }).then(r => r.ok ? r.json() : null).then(j => { if (j && S.run) S.run.token = j.token; }).catch(() => {});
 }
 if (API) loadSharedBoard();
 (async () => {
