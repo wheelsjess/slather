@@ -28,6 +28,7 @@
   h2 { font-size: 16px; margin: 22px 0 10px; }
   .flag { color: var(--accent); font-weight: 600; white-space: normal; min-width: 200px; }
   .ok { color: var(--yes); }
+  td.dim { color: var(--dim); font-style: italic; }
   button.small { padding: 5px 9px; font-size: 13px; }
   .wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
@@ -60,9 +61,9 @@
       <thead><tr><th>Day (Melbourne)</th><th>Games played</th><th>Players</th><th>Wins</th><th>Prize entries</th></tr></thead>
       <tbody id="days"></tbody></table></div></details>
     <h2>Leaderboard check</h2>
-    <p class="sub" style="margin:0 0 10px">Every time on the public leaderboard with its run evidence. A red flag means the numbers don't add up for a real win: check it before awarding a prize (terms 6.3). Remove takes a time off the leaderboard.</p>
+    <p class="sub" style="margin:0 0 10px">Every time on the public leaderboard, with the person's details if they entered the prize draw, and its run evidence. A red flag means the numbers don't add up for a real win: check it before awarding a prize (terms 6.3). Remove takes a time off the leaderboard.</p>
     <div class="wrap" style="margin-bottom:6px"><table>
-      <thead><tr><th>#</th><th>Time</th><th>Initials</th><th>Set</th><th>Shots</th><th>Hits</th><th>Damage</th><th>Check</th><th></th></tr></thead>
+      <thead><tr><th>#</th><th>Time</th><th>Initials</th><th>Name</th><th>Email</th><th>State</th><th>Set</th><th>Shots</th><th>Hits</th><th>Damage</th><th>Check</th><th></th></tr></thead>
       <tbody id="runs"></tbody></table></div>
     <h2>Prize entries</h2>
     <div class="bar">
@@ -105,6 +106,9 @@
     let r; try { r = await fetch('/api/admin/runs', { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' }); } catch (_) { return; }
     if (!r.ok) return;
     const { runs } = await r.json(), body = $('#runs'); body.textContent = '';
+    // match each time to its prize entry (same initials and time) so the person's details sit next to it
+    let entries = []; try { const q = await fetch('/api/admin/entries.json', { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' }); if (q.ok) entries = (await q.json()).entries; } catch (_) {}
+    const who = x => entries.find(e => e.initials === x.i && Math.abs(e.time - x.t) < 0.006);
     runs.forEach((x, n) => {
       const tr = document.createElement('tr'), ev = x.ev || {};
       const btn = document.createElement('button'); btn.className = 'ghost small'; btn.textContent = 'Remove';
@@ -114,10 +118,11 @@
         $('#msg').textContent = q.ok ? `Removed ${x.i} ${fmt(x.t)}.` : 'Remove failed (' + q.status + ').'; loadRuns();
       };
       const td = document.createElement('td'); td.append(btn);
-      tr.append(cell(n + 1, 'num'), cell(fmt(x.t), 'num'), cell(x.i), cell(x.at ? new Date(x.at).toLocaleString('en-AU') : ''), cell(ev.shots ?? '–', 'num'), cell(ev.hits ?? '–', 'num'), cell(ev.dmg ?? '–', 'num'), flagCell(x.flags), td);
+      const e = who(x);
+      tr.append(cell(n + 1, 'num'), cell(fmt(x.t), 'num'), cell(x.i), e ? cell(e.name) : cell('not entered', 'dim'), cell(e ? e.email : ''), cell(e ? e.state : ''), cell(x.at ? new Date(x.at).toLocaleString('en-AU') : ''), cell(ev.shots ?? '–', 'num'), cell(ev.hits ?? '–', 'num'), cell(ev.dmg ?? '–', 'num'), flagCell(x.flags), td);
       body.append(tr);
     });
-    if (!runs.length) { const tr = document.createElement('tr'); const td = cell('No times yet.'); td.colSpan = 9; tr.append(td); body.append(tr); }
+    if (!runs.length) { const tr = document.createElement('tr'); const td = cell('No times yet.'); td.colSpan = 12; tr.append(td); body.append(tr); }
   }
   async function load() {
     loadStats(); loadRuns();
