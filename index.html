@@ -1440,6 +1440,7 @@ function hurtBoss(d) {
   const B = boss;
   if (B.state !== 'fight' || B.invuln > 0) return;
   d *= SUN_TAKES;
+  if (S.run && S.run.ev) { S.run.ev.hits++; S.run.ev.dmg += d; }   // run evidence, sent with a win for plausibility checks
   B.hp -= d; B.flash = 1; S.dmgAcc += d; S.dmgT = 1.6; S.hurtAcc += d;
   if (S.hurtAcc >= 75) { S.hurtAcc = 0; sunReact(HIT_LINES); }
   if (B.hp <= 0) { B.hp = 0; bossDie(); return; }
@@ -1788,6 +1789,7 @@ function updatePlayer(dt) {
 }
 function fireDrop() {
   const P = player;   // out of the bottle nozzles in the raised hands
+  if (S.run && S.run.ev) S.run.ev.shots += P.dual > 0 ? 2 : 1;
   for (const [ox, oy] of P.dual > 0 ? [[9, -46], [-12, -38]] : [[12, -45]]) {
     const x = P.x + ox, y = P.y + oy;
     const tx = 240 + rand(-36, 36), ty = boss.headY + rand(-28, 34);
@@ -2896,7 +2898,7 @@ async function loadSharedBoard() {
     if (j.comp && j.comp.open && j.comp.close) Object.assign(COMP, j.comp); } catch (_) {}
 }
 function beginRun() { // ask the server to stamp the start of this fight; the win is checked against it
-  S.run = { token: null, claim: null };
+  S.run = { token: null, claim: null, ev: { shots: 0, hits: 0, dmg: 0 } };
   if (API) fetch(API + '/run/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ player: PLAYER_ID }) }).then(r => r.ok ? r.json() : null).then(j => { if (j && S.run) S.run.token = j.token; }).catch(() => {});
 }
 if (API) loadSharedBoard();
@@ -2923,7 +2925,7 @@ async function saveRun(run) {
   if (API) {
     BOARD.list = sortRuns([...BOARD.list, run]); BOARD.shared = true;   // show it straight away
     const tok = S.run && S.run.token;
-    S.run.finishing = !tok ? Promise.resolve(null) : fetch(API + '/run/finish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, initials: run.i, time: run.t, player: PLAYER_ID }) })
+    S.run.finishing = !tok ? Promise.resolve(null) : fetch(API + '/run/finish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok, initials: run.i, time: run.t, player: PLAYER_ID, ev: S.run.ev }) })
       .then(r => r.ok ? r.json() : null).then(j => { if (j && S.run) S.run.claim = j.claim; loadSharedBoard(); return j; }).catch(() => null);
     return;
   }

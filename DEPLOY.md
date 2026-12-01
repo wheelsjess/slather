@@ -13,7 +13,7 @@ The game is one static page (`index.html`). The shared leaderboard and the prize
    | `RUN_SECRET` | Signs the run tokens that stop fake times. Any long random string (at least 16 characters); keep it private. |
    | `ADMIN_KEY` | Password for downloading the prize entries. Another long random string. |
    | `COMP_OPEN` / `COMP_CLOSE` | Optional. The Competition Period as ISO dates. Default `2026-11-30T00:00:00+11:00` to `2026-12-20T23:59:59+11:00` (terms clause 2.1). Prize entries are refused outside it, and the game shows an "opens on" or "closed on" message instead of the form. To test the prize flow before launch, set `COMP_OPEN` to a past date, then delete it (and clear the test entries) before go-live. |
-   | `MIN_RUN_SECONDS` | Optional. The fastest time the server accepts (default 20). Set it just under the best time a good player can really manage. |
+   | `MIN_RUN_SECONDS` | Optional. The fastest time the server accepts (default 50; perfect play is about a minute). Set it just under the best time a good player can really manage. |
 
    Redeploy after adding them (**Deploys → Trigger deploy**).
 4. **Add the domain.** Under **Domain management → Add a domain**, enter `sunfighter.slather.com.au`. Netlify shows a CNAME record. Add it wherever slather.com.au's DNS is managed (often the registrar, or Shopify if the domain was bought through Shopify). It doesn't touch the Shopify store. Netlify then issues the HTTPS certificate on its own.
@@ -55,6 +55,10 @@ The CSV has rank, time, initials, email, name, postal address (street, unit, sub
 The top of **/admin** shows games played, unique players (by device), wins and prize entries, today and in total, with a day-by-day table (Melbourne dates), from `GET /api/admin/stats`. Each game start (`/api/run/start`) and each win writes a tiny marker blob under `stats/`, and the stats are counted from those. Counting began when this was deployed (30 November 2026); earlier games aren't included.
 
 Under **What winners did with the prize offer**, `/api/stats/choice` records, anonymously and once per winning run, whether the winner saw the prize question (`offered`), said NO (`no`), said YES then skipped the form (`skip`), or entered (`entered`). "Left without answering" is offered minus the other three. These counts started on the evening of 30 November 2026.
+
+## Leaderboard check (run evidence)
+
+Each winning run now sends its shots fired, hits landed and damage dealt. The server stores them with the time (`judge()` in `netlify/lib/common.mjs`) and flags runs that don't add up: damage short of the Sun's 3300 health, under 600 hits, more hits than shots, or more than 90 damage per second. **/admin → Leaderboard check** lists every time with its evidence and flags, and has a **Remove** button (`/api/admin/runs`). Prize entries and the CSV carry the same flags in a "Check" column. Flags are prompts for a human check, not automatic disqualification. Times set before 1 December 2026 have no evidence.
 
 ## Clearing test data before launch
 

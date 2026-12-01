@@ -19,7 +19,7 @@ export default async (req, context) => {
   if (PO_BOX.test(post.address1 + ' ' + post.address2)) return json({ error: 'no PO boxes' }, 422);
   const s = store(), key = 'entry/' + hashEmail(email), old = await s.get(key, { type: 'json' });
   const entry = {
-    email, ...post, initials: c.i, time: c.t, runId: c.run, finishedAt: c.at, enteredAt: Date.now(),
+    email, ...post, initials: c.i, time: c.t, runId: c.run, flags: c.flags || ['no evidence (old game version)'], finishedAt: c.at, enteredAt: Date.now(),
     australia: true, terms: true, marketing: body.marketing === true,
     country: context.geo?.country?.code || '', ip: context.ip || '',
   };

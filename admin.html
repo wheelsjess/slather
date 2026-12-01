@@ -26,6 +26,9 @@
   .tile i { color: var(--dim); font-style: normal; font-size: 13px; display: block; margin-top: 2px; }
   details { margin: 0 0 18px; } summary { cursor: pointer; color: var(--dim); margin-bottom: 8px; }
   h2 { font-size: 16px; margin: 22px 0 10px; }
+  .flag { color: var(--accent); font-weight: 600; white-space: normal; min-width: 200px; }
+  .ok { color: var(--yes); }
+  button.small { padding: 5px 9px; font-size: 13px; }
   .wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
@@ -56,6 +59,11 @@
     <details><summary>Day by day</summary><div class="wrap"><table>
       <thead><tr><th>Day (Melbourne)</th><th>Games played</th><th>Players</th><th>Wins</th><th>Prize entries</th></tr></thead>
       <tbody id="days"></tbody></table></div></details>
+    <h2>Leaderboard check</h2>
+    <p class="sub" style="margin:0 0 10px">Every time on the public leaderboard with its run evidence. A red flag means the numbers don't add up for a real win: check it before awarding a prize (terms 6.3). Remove takes a time off the leaderboard.</p>
+    <div class="wrap" style="margin-bottom:6px"><table>
+      <thead><tr><th>#</th><th>Time</th><th>Initials</th><th>Set</th><th>Shots</th><th>Hits</th><th>Damage</th><th>Check</th><th></th></tr></thead>
+      <tbody id="runs"></tbody></table></div>
     <h2>Prize entries</h2>
     <div class="bar">
       <button id="csv">Download CSV</button>
@@ -65,7 +73,7 @@
       <span class="stats" id="stats"></span>
     </div>
     <div class="wrap"><table>
-      <thead><tr><th>#</th><th>Time</th><th>Initials</th><th>Name</th><th>Email</th><th>Postal address</th><th>Marketing</th><th>Country</th><th>Entered</th></tr></thead>
+      <thead><tr><th>#</th><th>Time</th><th>Initials</th><th>Name</th><th>Email</th><th>Postal address</th><th>Marketing</th><th>Country</th><th>Entered</th><th>Check</th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
   </section>
@@ -92,8 +100,27 @@
     for (const d of days) { const tr = document.createElement('tr'); tr.append(cell(d.day), cell(d.games, 'num'), cell(d.players, 'num'), cell(d.wins, 'num'), cell(d.entries, 'num')); body.append(tr); }
     if (!days.length) { const tr = document.createElement('tr'); const td = cell('No games recorded yet.'); td.colSpan = 5; tr.append(td); body.append(tr); }
   }
+  function flagCell(flags) { return flags && flags.length ? cell('⚠ ' + flags.join('; '), 'flag') : cell('✓ looks real', 'ok'); }
+  async function loadRuns() {
+    let r; try { r = await fetch('/api/admin/runs', { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' }); } catch (_) { return; }
+    if (!r.ok) return;
+    const { runs } = await r.json(), body = $('#runs'); body.textContent = '';
+    runs.forEach((x, n) => {
+      const tr = document.createElement('tr'), ev = x.ev || {};
+      const btn = document.createElement('button'); btn.className = 'ghost small'; btn.textContent = 'Remove';
+      btn.onclick = async () => {
+        if (!confirm(`Remove ${x.i} ${fmt(x.t)} from the leaderboard? This can't be undone.`)) return;
+        const q = await fetch('/api/admin/runs', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ remove: x.key }) });
+        $('#msg').textContent = q.ok ? `Removed ${x.i} ${fmt(x.t)}.` : 'Remove failed (' + q.status + ').'; loadRuns();
+      };
+      const td = document.createElement('td'); td.append(btn);
+      tr.append(cell(n + 1, 'num'), cell(fmt(x.t), 'num'), cell(x.i), cell(x.at ? new Date(x.at).toLocaleString('en-AU') : ''), cell(ev.shots ?? '–', 'num'), cell(ev.hits ?? '–', 'num'), cell(ev.dmg ?? '–', 'num'), flagCell(x.flags), td);
+      body.append(tr);
+    });
+    if (!runs.length) { const tr = document.createElement('tr'); const td = cell('No times yet.'); td.colSpan = 9; tr.append(td); body.append(tr); }
+  }
   async function load() {
-    loadStats();
+    loadStats(); loadRuns();
     $('#msg').textContent = 'Loading…';
     let r;
     try { r = await fetch('/api/admin/entries.json', { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' }); }
@@ -108,10 +135,10 @@
       const tr = document.createElement('tr'); if (i === 19) tr.className = 'cut';
       const addr = [e.address2, e.address1].filter(Boolean).join(', ') + (e.suburb ? `, ${e.suburb} ${e.state} ${e.postcode}` : '');
       tr.append(cell(i + 1, 'num'), cell(fmt(e.time), 'num'), cell(e.initials), cell(e.name), cell(e.email), cell(addr, 'addr'),
-        cell(e.marketing ? 'Yes' : 'No', e.marketing ? 'yes' : ''), cell(e.country), cell(new Date(e.enteredAt).toLocaleString('en-AU')));
+        cell(e.marketing ? 'Yes' : 'No', e.marketing ? 'yes' : ''), cell(e.country), cell(new Date(e.enteredAt).toLocaleString('en-AU')), flagCell(e.flags || ['set before checks began']));
       body.append(tr);
     });
-    if (!entries.length) { const tr = document.createElement('tr'); const td = cell('No entries yet.'); td.colSpan = 9; tr.append(td); body.append(tr); }
+    if (!entries.length) { const tr = document.createElement('tr'); const td = cell('No entries yet.'); td.colSpan = 10; tr.append(td); body.append(tr); }
     $('#stats').textContent = `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} · ${entries.filter(e => e.marketing).length} opted in to marketing`;
   }
   async function download() {

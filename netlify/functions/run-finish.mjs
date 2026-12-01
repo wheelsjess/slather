@@ -1,6 +1,6 @@
 // POST /api/run/finish { token, initials, time, player }: records a win after sanity checks. The leaderboard keeps one line per
 // player (the device's player id): only their fastest time, as the terms (clause 4.3) require.
-import { json, store, readToken, makeToken, cleanInitials, runKey, allRuns, MIN_RUN, MAX_AGE, day, mark } from '../lib/common.mjs';
+import { json, store, readToken, makeToken, cleanInitials, runKey, allRuns, MIN_RUN, MAX_AGE, day, mark, judge } from '../lib/common.mjs';
 
 export default async req => {
   let body; try { body = await req.json(); } catch { return json({ error: 'bad request' }, 400); }
@@ -18,11 +18,12 @@ export default async req => {
   const prev = await s.get('best/' + pid, { type: 'json' });
   if (!prev || t < prev.t) {                                   // a new personal best replaces their old line
     if (prev) await s.delete(prev.key);
-    const key = runKey(t, i, pid); await s.setJSON(key, { i, t, at: now }); await s.setJSON('best/' + pid, { key, t });
+    const key = runKey(t, i, pid); await s.setJSON(key, { i, t, at: now, ...judge(body.ev, t) }); await s.setJSON('best/' + pid, { key, t });
   }
   const runs = await allRuns(s), best = Math.min(t, prev ? prev.t : Infinity), rank = runs.findIndex(r => r.id === pid && r.t === best) + 1;
   // the claim token proves this exact verified run, so the prize form can't be fed a made-up time
-  return json({ runId: tok.id, rank, claim: makeToken({ run: tok.id, t, i, at: now }) });
+  const { flags } = judge(body.ev, t);
+  return json({ runId: tok.id, rank, claim: makeToken({ run: tok.id, t, i, at: now, flags }) });
 };
 
 export const config = { path: '/api/run/finish', method: 'POST', rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ['ip', 'domain'] } };

@@ -7,7 +7,18 @@ export const store = () => getStore({ name: 'sun-fighter', consistency: 'strong'
 export const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
 
-export const MIN_RUN = Number(process.env.MIN_RUN_SECONDS || 20);   // nobody kills the Sun faster than this
+export const MIN_RUN = Number(process.env.MIN_RUN_SECONDS || 50);   // nobody kills the Sun faster than this (perfect play is ~1 minute)
+// run evidence: shots fired, hits landed and damage dealt, as reported by the game. A real win deals ~3300 damage at no more than
+// ~60 damage/s (more briefly with the dual-bottle pickup). Flags are hints for a human to check, not automatic disqualification.
+export function judge(ev, t) {
+  if (!ev || typeof ev !== 'object') return { ev: null, flags: ['no evidence (old game version)'] };
+  const n = k => Math.max(0, Math.round(Number(ev[k]) || 0)), e = { shots: n('shots'), hits: n('hits'), dmg: n('dmg') }, f = [];
+  if (e.dmg < 3000) f.push(`damage ${e.dmg} is short of the Sun's 3300 health`);
+  if (e.hits > e.shots + 20) f.push('more hits than shots fired');
+  if (e.hits < 600) f.push(`only ${e.hits} hits (a real win needs ~1000)`);
+  if (t > 0 && e.dmg / t > 90) f.push(`${Math.round(e.dmg / t)} damage/s is faster than possible`);
+  return { ev: e, flags: f };
+}
 export const MAX_AGE = 2 * 60 * 60 * 1000;                          // a run token is good for two hours
 // the Competition Period (terms clause 2.1), in AEDT; COMP_OPEN / COMP_CLOSE env vars override it, e.g. to test before launch
 export const COMP = { open: Date.parse(process.env.COMP_OPEN || '2026-11-30T00:00:00+11:00'), close: Date.parse(process.env.COMP_CLOSE || '2026-12-20T23:59:59+11:00') };
